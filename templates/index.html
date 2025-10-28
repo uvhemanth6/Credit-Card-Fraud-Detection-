@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Credit Card Fraud Detection</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+
+    .container {
+      width: 95%;
+      max-width: 950px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 18px;
+      padding: 40px 50px;
+      backdrop-filter: blur(15px);
+      box-shadow: 0 0 25px rgba(0, 255, 255, 0.1);
+      animation: fadeIn 0.8s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 32px;
+      font-weight: 600;
+      color: #00e0ff;
+      letter-spacing: 1px;
+      text-shadow: 0 0 10px #00e0ff;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 20px;
+    }
+
+    label {
+      font-size: 14px;
+      color: #b8e1ff;
+    }
+
+    input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      margin-top: 5px;
+      transition: 0.3s ease;
+    }
+
+    input::placeholder {
+      color: #a8c6e3;
+    }
+
+    input:focus {
+      border-color: #00e0ff;
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 0 8px #00e0ff;
+    }
+
+    button {
+      grid-column: 1 / -1;
+      background: linear-gradient(90deg, #00e0ff, #00ffa3);
+      border: none;
+      color: #0b0b0b;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 17px;
+      font-weight: 600;
+      margin-top: 20px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      letter-spacing: 0.5px;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 25px rgba(0, 255, 204, 0.6);
+    }
+
+    .result {
+      text-align: center;
+      margin-top: 30px;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      transition: 0.3s ease;
+    }
+
+    .result.legit {
+      color: #00ffa3;
+      text-shadow: 0 0 10px #00ffa3;
+    }
+
+    .result.fraud {
+      color: #ff4d6d;
+      text-shadow: 0 0 10px #ff4d6d;
+    }
+
+    footer {
+      margin-top: 25px;
+      text-align: center;
+      font-size: 13px;
+      color: #a3d9ff;
+      opacity: 0.8;
+    }
+
+    footer span {
+      color: #00e0ff;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Credit Card Fraud Detection</h1>
+    <form id="fraudForm">
+      <script>
+        const features = ["V1","V2","V3","V4","V5","V6","V7","V8","V9","V10",
+                          "V11","V12","V13","V14","V15","V16","V17","V18",
+                          "V19","V20","V21","V22","V23","V24","V25","V26",
+                          "V27","V28","Amount"];
+        document.write(features.map(f => `
+          <div>
+            <label for="${f}">${f}</label>
+            <input type="number" step="any" id="${f}" name="${f}" placeholder="Enter ${f}">
+          </div>`).join(''));
+      </script>
+      <button type="submit">Predict</button>
+    </form>
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('fraudForm');
+    const resultDiv = document.getElementById('result');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const formData = new FormData(form);
+      const data = Object.fromEntries(formData.entries());
+
+      // Check if all fields are filled
+      const emptyFields = Object.values(data).some(v => v.trim() === '');
+      if (emptyFields) {
+        resultDiv.textContent = "⚠️ Please fill all input fields before prediction!";
+        resultDiv.className = "result fraud";
+        return;
+      }
+
+      resultDiv.textContent = "Predicting...";
+      resultDiv.className = "result";
+
+      try {
+        const response = await fetch('/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        const res = await response.json();
+
+        if (res.prediction == 1) {
+          resultDiv.textContent = "⚠️ Fraud Detected!";
+          resultDiv.classList.add("fraud");
+        } else {
+          resultDiv.textContent = "✅ Transaction is Legitimate";
+          resultDiv.classList.add("legit");
+        }
+      } catch (err) {
+        resultDiv.textContent = "Error: Unable to connect to the backend.";
+        resultDiv.classList.add("fraud");
+      }
+    });
+  </script>
+</body>
+</html>
